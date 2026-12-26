@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MNEMOSYNE · MN-09</title><style>:root{--bg:#101113;--p:#17191c;--l:#33373c;--m:#8b9096;--t:#dddcd8;--r:#8e2429}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--t);font:16px/1.8 "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--l)}
+strong{letter-spacing:5px;font-weight:600;margin-inline-end:auto}
+nav{display:flex;gap:4px;overflow-x:auto;order:3;width:100%}nav a{color:var(--m);text-decoration:none;padding:8px 10px;white-space:nowrap}
+button{font:inherit;color:var(--t);background:none;border:1px solid var(--l);min-height:44px;min-width:44px;padding:4px 14px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--t);background:var(--p)}:focus-visible{outline:2px solid var(--t)}
+#stage{position:relative;padding:12px}
+#orbit{position:relative;width:min(100%,720px,85vh);aspect-ratio:1;margin:auto}
+#pill{position:absolute;inset:17%;width:66%;height:66%;touch-action:none;cursor:grab;border-radius:50%}
+#orbit::before{content:"";position:absolute;inset:8%;border:1px solid var(--l);border-radius:50%}
+#link{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#link line{stroke:var(--t);stroke-width:1;stroke-dasharray:1;stroke-dashoffset:1;transition:.5s}#link.on line{stroke-dashoffset:0}
+#nodes button{position:absolute;translate:-50% -50%;width:58px;height:58px;border-radius:50%;background:var(--bg);font-family:monospace;transition:scale .3s}
+#nodes button span{position:absolute;top:100%;left:50%;translate:-50%;font:10px/1.4 monospace;color:var(--m);width:120px;direction:ltr}
+#nodes button[aria-pressed=true]{scale:1.15;border-color:var(--r)}
+#tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#panel{position:fixed;z-index:3;top:0;bottom:0;inset-inline-end:0;width:min(400px,100%);overflow:auto;background:var(--p);border-inline-start:2px solid var(--r);padding:20px;animation:in .35s}
+#panel[hidden]{display:none}@keyframes in{from{opacity:0;translate:0 24px}}
+section:not(#stage){max-width:860px;margin:auto;padding:40px 16px;border-top:1px solid var(--l)}
+h2{font-size:1.35rem;margin-bottom:14px}h3{margin:8px 0}p{margin:8px 0}.note{color:var(--m);font-size:.9rem}
+dl div{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--l)}dt{color:var(--m)}
+.ltr,code{direction:ltr;unicode-bidi:isolate;font-family:monospace;overflow-wrap:anywhere}
+#card dl{border:1px solid var(--l);border-top:3px solid var(--r);padding:8px 16px;background:var(--p)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}.tabs button{direction:ltr}
+.mol{width:100%;max-width:340px;background:#e8e6df;cursor:zoom-in;display:block}
+.scan{width:100%;height:90px;border:1px solid var(--l)}.scan line{stroke:var(--m);animation:sc 4s linear infinite}@keyframes sc{to{transform:translateX(300px)}}
+dialog{margin:auto;width:min(95vw,800px);background:#e8e6df;border:0;padding:12px}dialog svg{width:100%;max-width:none}dialog button{color:#111;width:100%}dialog::backdrop{background:#000c}
+#load{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;text-align:center;letter-spacing:6px;transition:opacity .5s}
+#load i{display:block;height:1px;background:var(--t);margin-top:12px;animation:ld 1s both}@keyframes ld{from{width:0}}
+#load.done{opacity:0;pointer-events:none}
+@media(max-width:640px){
+ #orbit{aspect-ratio:auto;width:100%}#orbit::before,#link{display:none}
+ #pill{position:static;display:block;width:100%;height:auto;aspect-ratio:1;border-radius:0}
+ #nodes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+ #nodes button{position:static;translate:none;width:auto;height:auto;border-radius:4px;display:flex;gap:8px;align-items:center}
+ #nodes button span{position:static;translate:none;width:auto;text-align:start}
+ #panel{top:auto;width:100%;max-height:65vh;border-inline:0;border-top:2px solid var(--r)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div id="load"><b>MN-09</b><i></i></div>
+<header><strong>MNEMOSYNE</strong><nav id="nav"></nav><button id="snd"></button><button id="lang"></button></header>
+<main>
+<section id="stage">
+ <div id="orbit">
+  <canvas id="pill" tabindex="0"></canvas>
+  <svg id="link" aria-hidden="true"><line/></svg>
+  <div id="nodes"></div>
+ </div>
+ <div id="tools"></div>
+ <aside id="panel" hidden><button id="x">✕</button><div id="body"></div></aside>
+</section>
+<section id="card"></section>
+<section id="materials"></section>
+<section id="lab"></section>
+</main>
+<dialog id="zoom"><div></div><button>✕</button></dialog>
+<script>// Text pairs are [Arabic, English]. New future parts: add to NAV and add a <section> in index.html.
+const U='UNIDENTIFIED',N='NOT DISCLOSED';
+const NAV=[['stage',['العينة','Specimen']],['card',['ملف المشروع','Project file']],['materials',['موسوعة المواد','Materials']],['lab',['المختبر','Laboratory']]];
+const CARD=[['PROJECT','MNEMOSYNE'],['SPECIMEN','MN-09'],['CLASSIFICATION','CONFIDENTIAL'],['SUBJECT','Experimental Pharmaceutical Compound'],['STATUS','Under Investigation'],['ACTIVE INGREDIENT','Classified / Unidentified']];
+const LAB=[[['حالة العينة','Sample status'],'UNDER INVESTIGATION'],[['الرقم المرجعي','Reference'],'MN-09'],[['المظهر الخارجي','Appearance'],['قرص بيضاوي، أبيض عاجي، دون علامات','Oval, ivory-white, unmarked tablet']],[['التحليل الكيميائي','Chemical analysis'],N],[['تحديد المادة الفعالة','Active compound ID'],U],[['التحليل الطيفي','Spectral analysis'],N],[['نتائج الفحوص','Test results'],N]];
+const REF='هذه معلومات مرجعية عامة، ولا تثبت وجود المادة في العينة MN-09.|General reference only. It does not show that the material is present in specimen MN-09.'.split('|');
+// en, ar, formula, type, properties, function, uses, mechanism, drawing
+const M=[
+['Microcrystalline Cellulose','السليلوز دقيق التبلور','(C6H10O5)n',['بوليمر سليلوزي','Cellulose polymer'],['مسحوق أبيض لا يذوب في الماء','White, water-insoluble powder'],['مالئ ورابط جاف','Filler and dry binder'],['الأقراص والكبسولات، وقوام الأغذية','Tablets, capsules, food texture'],['تتشوه جزيئاته تحت الضغط فتتماسك','Particles deform under pressure and bond']],
+['Povidone','بوفيدون','(C6H9NO)n',['بوليمر صناعي (بولي فينيل بيروليدون)','Synthetic polymer (polyvinylpyrrolidone)'],['مسحوق أبيض مصفر، ماص للرطوبة، يذوب في الماء','Off-white, hygroscopic, water-soluble'],['رابط في التحبيب','Granulation binder'],['الأدوية واللواصق ومستحضرات العناية','Medicines, adhesives, personal care'],['يشكل جسوراً لاصقة بين الحبيبات','Forms adhesive bridges between granules'],'pvp'],
+['Croscarmellose Sodium','كروسكارميلوز الصوديوم',null,['كربوكسي ميثيل سليلوز صوديوم متشابك','Cross-linked sodium carboxymethylcellulose'],['مسحوق ليفي أبيض، ينتفخ ولا يذوب','White fibrous powder; swells, does not dissolve'],['مفكك فائق','Superdisintegrant'],['الأقراص والكبسولات','Tablets and capsules'],['يسحب الماء وينتفخ فيفتت القرص','Wicks water and swells, breaking the tablet apart']],
+['Magnesium Stearate','ستيرات المغنيسيوم','C36H70MgO4',['ملح مغنيسيوم لحمض دهني (تختلف نسب الأحماض تجارياً)','Magnesium fatty-acid salt (commercial grades are mixtures)'],['مسحوق أبيض ناعم دهني الملمس','Fine, white, greasy powder'],['مزلق','Lubricant'],['الأدوية والأغذية ومستحضرات التجميل','Medicines, food, cosmetics'],['يغلف الجزيئات ويقلل التصاقها بآلة الكبس','Coats particles and reduces sticking to tooling']],
+['Colloidal Silicon Dioxide','ثاني أكسيد السيليكون الغرواني','SiO2',['أكسيد غير عضوي','Inorganic oxide'],['مسحوق خفيف جداً ذو مساحة سطح كبيرة','Very light powder with high surface area'],['محسن للانسياب','Glidant'],['الأدوية والدهانات والأغذية','Medicines, coatings, food'],['جزيئاته الدقيقة تقلل التلامس بين الحبيبات','Tiny particles reduce contact between granules'],'sio'],
+['Hydroxypropyl Methylcellulose','هيدروكسي بروبيل ميثيل السليلوز',null,['إيثر سليلوزي (هيبروميلوز)','Cellulose ether (hypromellose)'],['مسحوق أبيض يكوّن محلولاً لزجاً','White powder forming viscous solutions'],['مكوّن أغشية الطلاء، ومتحكم بالإطلاق','Film former and release modifier'],['الأدوية والأغذية ومواد البناء','Medicines, food, construction'],['يجف كغشاء رقيق، أو يكوّن هلاماً يبطئ الإطلاق','Dries to a film, or gels to slow release']],
+['Polyethylene Glycol','بولي إيثيلين جلايكول','H(OCH2CH2)nOH',['بوليمر إيثيري','Polyether'],['سائل أو صلب شمعي حسب الوزن الجزيئي، يذوب في الماء','Liquid to waxy solid by molecular weight; water-soluble'],['ملدن للطلاء ومزلق','Coating plasticizer and lubricant'],['الأدوية ومستحضرات العناية والصناعة','Medicines, personal care, industry'],['يزيد مرونة الغشاء فيقلل تشققه','Makes films flexible so they crack less'],'peg']];
+const SEC=[
+['PHYSICAL PROFILE',['المواصفات الفيزيائية','Physical profile'],[[['الشكل','Shape'],['بيضاوي محدب الوجهين','Oval, biconvex']],[['اللون','Colour'],['أبيض عاجي','Ivory white']],[['السطح','Surface'],['ناعم، دون كتابة أو شعار','Smooth, unmarked']],[['الأبعاد','Dimensions'],N],[['الوزن','Mass'],N]],['النموذج ثلاثي الأبعاد تمثيل بصري وليس قياساً للعينة.','The 3D model is a visual representation, not a measurement.']],
+['TABLET MATERIALS',['المواد المساعدة','Tablet materials'],[0,1,2,3,4],REF],
+['COATING ANALYSIS',['مواد الطلاء','Coating materials'],[5,6],['وجود طلاء على العينة: NOT DISCLOSED. من المواد الشائعة أيضاً: التلك (ملمع ومانع التصاق) وثاني أكسيد التيتانيوم (مُعتِم).','Coating on the sample: NOT DISCLOSED. Other common agents: talc (anti-tack) and titanium dioxide (opacifier).']],
+['CHEMICAL REFERENCES',['المراجع الكيميائية','Chemical references'],[0,1,2,3,4,5,6],['للتحقق: دليل Handbook of Pharmaceutical Excipients، ودساتير الأدوية USP–NF وPh. Eur.، وقاعدة PubChem.','Verify in: Handbook of Pharmaceutical Excipients, USP–NF, Ph. Eur., and PubChem.']],
+['ACTIVE COMPOUND',['المادة الفعالة','Active compound'],[[['الهوية','Identity'],U],[['التركيب','Composition'],N],[['التصنيف','Classification'],'Classified']],['هوية المادة الفعالة وتركيبتها غير معلنتين.','Its identity and composition are not disclosed.']],
+['LABORATORY ANALYSIS',['التحليل المختبري','Laboratory analysis'],LAB.slice(3),['لا توجد نتائج متاحة.','No results are available.']],
+['SAFETY CLASSIFICATION',['التصنيف الأمني','Safety classification'],[[['السرية','Level'],'CONFIDENTIAL'],[['السلامة','Hazard data'],U]],['تعامل معها كمادة مجهولة: لا تُتناول، وتُحفظ معزولة ومغلقة، ويقتصر التعامل على المخولين بقفازات.','Treat as unknown: do not ingest, keep sealed and isolated, authorised gloved handling only.']]];
+// Ray-marched unmarked oval tablet. No libraries, no images.
+function Pill(c){
+ const gl=c.getContext('webgl');if(!gl)return null;
+ const fs=`precision highp float;uniform vec2 R;uniform mat3 M;uniform float Z;
+ float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
+ float D(vec3 w){vec3 p=M*w;float q=length(p.xz/vec2(1.,.56));float a=(q-1.)*.56;float b=abs(p.y)-(.13+.16*max(0.,1.-q*q));
+  vec2 v=vec2(a,b)+.07;return (min(max(v.x,v.y),0.)+length(max(v,0.))-.07)*.7;}
+ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;
+  vec3 o=vec3(0.,1.9,3.6)/Z,f=normalize(-o),r=normalize(cross(f,vec3(0,1,0))),d=normalize(f*2.6+r*u.x+cross(r,f)*u.y);
+  float t=0.,hit=0.;for(int i=0;i<110;i++){float s=D(o+d*t);if(s<.0008){hit=1.;break;}t+=s;if(t>12.)break;}
+  vec3 L=normalize(vec3(-.8,.75,.35)),col=vec3(.063,.067,.075);
+  if(hit>.5){vec3 p=o+d*t;vec2 e=vec2(.002,0);vec3 n=normalize(vec3(D(p+e.xyy)-D(p-e.xyy),D(p+e.yxy)-D(p-e.yxy),D(p+e.yyx)-D(p-e.yyx)));
+   vec3 g=floor(M*p*170.);n=normalize(n+(vec3(h(g),h(g+1.),h(g+2.))-.5)*.09);
+   float k=max(dot(n,L),0.),fill=max(dot(n,normalize(vec3(.9,.2,.5))),0.);
+   col=vec3(.93,.90,.82)*(.2+.72*k+.16*fill+.08*n.y)+pow(max(dot(n,normalize(L-d)),0.),38.)*.16;}
+  else if(d.y<0.){float g=(-1.15-o.y)/d.y;vec3 p=o+d*g;float s=1.;float x=.05;
+   for(int i=0;i<40;i++){float k=D(p+L*x);s=min(s,5.*k/x);x+=clamp(k,.04,.3);if(s<0.||x>4.)break;}
+   vec3 floorC=vec3(.1,.105,.115)*(.55+.45*clamp(s,0.,1.))*(1.+(h(floor(p*90.))-.5)*.12);
+   col=mix(floorC,col,smoothstep(1.2,3.4,length(p.xz)));}
+  gl_FragColor=vec4(col,1.);}`;
+ const P=gl.createProgram();
+ [[35633,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],[35632,fs]].forEach(([k,s])=>{const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,35713))console.error(gl.getShaderInfoLog(x));gl.attachShader(P,x)});
+ gl.linkProgram(P);gl.useProgram(P);gl.bindBuffer(34962,gl.createBuffer());gl.bufferData(34962,new Float32Array([-1,-1,3,-1,-1,3]),35044);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,5126,false,0,0);
+ const U=n=>gl.getUniformLocation(P,n);let yaw=.5,pit=.15,z=1,wait=0;
+ const draw=()=>{wait=0;const s=Math.round(Math.min(c.clientWidth*Math.min(devicePixelRatio,1.5),800));if(c.width!==s)c.width=c.height=s;
+  const a=Math.cos(yaw),b=Math.sin(yaw),e=Math.cos(pit),f=Math.sin(pit);gl.viewport(0,0,s,s);
+  gl.uniform2f(U('R'),s,s);gl.uniform1f(U('Z'),z);gl.uniformMatrix3fv(U('M'),false,[a,f*b,-e*b, 0,e,f, b,-f*a,e*a]);gl.drawArrays(4,0,3)};
+ const go=()=>{if(!wait)wait=requestAnimationFrame(draw)};
+ const zoom=k=>{z=Math.max(.7,Math.min(1.8,z*k));go()};
+ const pts=new Map();
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
+ c.onpointerup=c.onpointercancel=e=>pts.delete(e.pointerId);
+ c.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const q=[...pts.values()].find(v=>v.pointerId!==e.pointerId);
+  if(q)zoom(Math.hypot(e.clientX-q.clientX,e.clientY-q.clientY)/(Math.hypot(o.clientX-q.clientX,o.clientY-q.clientY)||1));
+  else{yaw+=(e.clientX-o.clientX)*.01;pit+=(e.clientY-o.clientY)*.01;go()}pts.set(e.pointerId,e)};
+ c.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.08:.93)},{passive:false});
+ c.onkeydown=e=>{const k={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.2],ArrowDown:[0,.2]}[e.key];if(k){e.preventDefault();yaw+=k[0];pit+=k[1];go()}};
+ addEventListener('resize',go);go();
+ return{zoom,view(y,p){const y0=yaw,p0=pit,t0=performance.now();(function s(t){const k=Math.max(0,Math.min(1,(t-t0)/600)),m=k*k*(3-2*k);yaw=y0+(y-y0)*m;pit=p0+(p-p0)*m;go();if(k<1)requestAnimationFrame(s)})(t0)}};
+}
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let L=0,open=-1,mat=0,sound=false,ac;
+const t=a=>Array.isArray(a)?a[L]:a,w=(a,e)=>L?e:a;
+const rows=r=>'<dl>'+r.map(([k,v])=>`<div><dt>${t(k)}</dt><dd>${t(v)}</dd></div>`).join('')+'</dl>';
+const pill=Pill($('#pill'));
+function beep(){if(!sound)return;ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=520;g.gain.setValueAtTime(.03,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}
+function mol(k){let A=[],B=[];const a=(x,y,s='')=>A.push([x,y,s])-1,b=(i,j,d)=>B.push([i,j,d]);
+ if(k==='peg'){let p=a(15,80,'HO');['','','O','','','O','','','OH'].forEach((s,i)=>{const q=a(48+i*31,i%2?80:60,s);b(p,q);p=q})}
+ if(k==='sio'){const c=a(170,75,'Si');[[170,20],[100,100],[240,100],[195,135]].forEach(([x,y])=>b(c,a(x,y,'O')))}
+ if(k==='pvp'){const x=a(70,135),y=a(120,110),z=a(170,135),n=a(120,75,'N'),c=a(160,55),o=a(198,70,'O'),d=a(148,15),e=a(100,12),f=a(80,52);
+  [[x,y],[y,z],[y,n],[n,c],[c,d],[d,e],[e,f],[f,n]].forEach(v=>b(...v));b(c,o,1)}
+ return `<svg class="mol" viewBox="0 0 340 155" tabindex="0" role="img" aria-label="${k}">`+B.map(([i,j,d])=>[0,d?6:null].filter(v=>v!==null).map(s=>`<path d="M${A[i][0]} ${A[i][1]+s}L${A[j][0]} ${A[j][1]+s}" stroke="#222" stroke-width="2"/>`).join('')).join('')+A.filter(v=>v[2]).map(([x,y,s])=>`<circle cx="${x}" cy="${y}" r="13" fill="#e8e6df"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" fill="#111">${s}</text>`).join('')+'</svg>'}
+const formula=f=>f?`<code>${f.replace(/(?<=[A-Za-z)])\d+/g,'<sub>$&</sub>')}</code>`:w('لا توجد صيغة واحدة ثابتة','No single fixed formula');
+function material(){const m=M[mat];
+ $('#entry').innerHTML=`<h3 class="ltr">${m[0]}</h3><p>${m[1]}</p>`+rows([[['الصيغة','Formula'],formula(m[2])],...[['النوع','Type'],['الخصائص','Properties'],['الوظيفة','Function'],['الاستخدامات','Uses'],['آلية العمل','How it works']].map((k,i)=>[k,m[i+3]])])+(m[8]?mol(m[8])+`<p class="note">${m[8]==='sio'?w('مخطط لوحدة SiO4 داخل الشبكة؛ كل أكسجين مشترك بين ذرتي سيليكون.','SiO4 unit of the network; each oxygen is shared by two silicon atoms.'):w('مخطط بنيوي مبسط للسلسلة.','Simplified structural drawing of the chain.')}</p>`:'')+`<p class="note">${t(REF)}</p>`;
+ $$('.tabs button').forEach((b,i)=>b.setAttribute('aria-pressed',i===mat))}
+function line(){const s=$('#link');s.classList.remove('on');if(open<0)return;const o=$('#orbit').getBoundingClientRect(),n=$$('#nodes button')[open],l=s.firstElementChild;
+ const v={x1:n.offsetLeft,y1:n.offsetTop,x2:o.width/2,y2:o.height/2,pathLength:1};for(const k in v)l.setAttribute(k,v[k]);requestAnimationFrame(()=>s.classList.add('on'))}
+function show(i){open=i;const p=$('#panel');$$('#nodes button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));p.hidden=i<0;line();if(i<0)return;
+ const [code,title,data,note]=SEC[i];
+ $('#body').innerHTML=`<p class="note ltr">0${i+1} · ${code}</p><h2>${t(title)}</h2>`+(typeof data[0]==='number'?data.map(j=>`<p><button data-m="${j}" class="ltr">${M[j][0]}</button></p>${i===3?`<p>${formula(M[j][2])}</p>`:`<p class="note">${t(M[j][5])}</p>`}`).join(''):rows(data))+`<p class="note">${t(note)}</p>`;
+ $$('[data-m]').forEach(b=>b.onclick=()=>{mat=+b.dataset.m;show(-1);material();$('#materials').scrollIntoView()})}
+function render(){const h=document.documentElement;h.lang=w('ar','en');h.dir=w('rtl','ltr');$('#lang').textContent=w('English','العربية');
+ $('#snd').textContent=w('الصوت: ','Sound: ')+(sound?w('مفعل','on'):w('متوقف','off'));
+ $('#nav').innerHTML=NAV.map(([i,n])=>`<a href="#${i}">${t(n)}</a>`).join('');
+ $('#nodes').innerHTML=SEC.map((s,i)=>{const a=(i/7*2-.5)*Math.PI;return`<button style="left:${50+42*Math.cos(a)}%;top:${50+42*Math.sin(a)}%" aria-label="${t(s[1])}">0${i+1}<span>${s[0]}</span></button>`}).join('');
+ $$('#nodes button').forEach((b,i)=>b.onclick=()=>{beep();show(open===i?-1:i)});
+ const V=[[['مائل','Angle'],.5,.15],[['علوي','Top'],0,.95],[['جانبي','Side'],0,-.48],[['أمامي','End'],1.57,-.4],[['السطح السفلي','Underside'],.5,-2.6]];
+ $('#tools').innerHTML=V.map(v=>`<button>${t(v[0])}</button>`).join('')+'<button aria-label="zoom in">+</button><button aria-label="zoom out">−</button>';
+ $$('#tools button').forEach((b,i)=>b.onclick=()=>{beep();if(!pill)return;i<5?pill.view(V[i][1],V[i][2]):pill.zoom(i===5?1.2:.83)});
+ $('#card').innerHTML=`<h2>${w('ملف المشروع','Project file')}</h2><div class="ltr">${rows(CARD)}</div>`;
+ $('#materials').innerHTML=`<h2>${w('موسوعة المواد الصيدلانية','Pharmaceutical materials')}</h2><div class="tabs">${M.map(m=>`<button>${m[0]}</button>`).join('')}</div><div id="entry"></div>`;
+ $$('.tabs button').forEach((b,i)=>b.onclick=()=>{mat=i;beep();material()});material();
+ $('#lab').innerHTML=`<h2>${w('التحليل المختبري','Laboratory analysis')}</h2>${rows(LAB)}<svg class="scan" viewBox="0 0 300 90" preserveAspectRatio="none"><line x1="0" x2="0" y1="0" y2="90"/></svg><p class="note">${w('محاكاة بصرية لعملية مسح، وليست نتيجة تحليل.','Visual simulation of a scan, not an analysis result.')}</p>`;
+ show(open)}
+if(!pill)$('#pill').replaceWith(Object.assign(document.createElement('p'),{textContent:'WebGL unavailable'}));
+$('#lang').onclick=()=>{L=1-L;render()};$('#snd').onclick=()=>{sound=!sound;render();beep()};
+$('#x').onclick=()=>show(-1);addEventListener('keydown',e=>{if(e.key==='Escape')show(-1)});addEventListener('resize',line);
+document.addEventListener('click',e=>{const m=e.target.closest('#entry .mol');if(m){$('#zoom div').innerHTML=m.outerHTML;$('#zoom').showModal()}});
+$('#zoom button').onclick=()=>$('#zoom').close();
+render();setTimeout(()=>$('#load').classList.add('done'),1100);
+</script>
+</body></html>
